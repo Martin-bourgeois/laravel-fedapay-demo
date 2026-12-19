@@ -107,12 +107,25 @@ app/
 ├── Http/Controllers/
 │   ├── OrderController.php                   création de la commande + lien de paiement
 │   ├── PaymentCallbackController.php         retour client, statut relu via l'API
-│   └── FedaPayWebhookController.php          webhooks signés et idempotents
+│   └── FedaPayWebhookController.php          vérifie, enregistre, met en file, répond 200
+├── Jobs/ProcessFedaPayWebhook.php            traitement en arrière-plan, idempotent, 5 tentatives
+├── Console/Commands/ListFailedWebhooks.php   php artisan webhooks:failed
 ├── Models/Order.php, WebhookEvent.php
 └── Services/FedaPay/
     ├── FedaPayClient.php                     client HTTP de l'API (sans SDK)
+    ├── WebhookEventHandler.php               applique un événement à la commande
     └── WebhookSignature.php                  vérification HMAC + anti-rejeu
 ```
+
+### Webhooks en file d'attente
+
+FedaPay attend une réponse rapide. Le contrôleur ne fait donc que trois choses : vérifier la signature, enregistrer l'événement une seule fois, et placer un job dans la file. Le traitement se fait ensuite dans `ProcessFedaPayWebhook` :
+
+- **Idempotent** : un événement déjà traité est ignoré, même si le job est exécuté deux fois ; une ligne verrouillée empêche deux traitements simultanés.
+- **Nouvelles tentatives** : 5 essais, espacés de 10 s, 1 min, 5 min puis 15 min. Chaque erreur est gardée dans `last_error`.
+- **Échecs visibles** : `php artisan webhooks:failed` liste les événements qui n'ont jamais abouti, avec leur dernière erreur.
+
+En production, utilisez une file réelle (`QUEUE_CONNECTION=database` ou Redis) et lancez un worker : `php artisan queue:work`. La valeur `sync` de `.env.example` traite les événements immédiatement, pratique pour la démo.
 
 Le client FedaPay utilise directement le client HTTP de Laravel. Il ne dépend d'aucun SDK et chaque appel est facile à simuler dans les tests avec `Http::fake()`.
 
@@ -122,11 +135,10 @@ Le client FedaPay utilise directement le client HTTP de Laravel. Il ne dépend d
 php artisan test
 ```
 
-16 tests couvrent : création de la commande, validation, indisponibilité de FedaPay, relecture du statut au retour, signature valide ou invalide, rejeu, webhooks en double et événements reçus dans le désordre. Aucun appel réel à FedaPay n'est effectué.
+21 tests couvrent : création de la commande, validation, indisponibilité de FedaPay, relecture du statut au retour, signature valide ou invalide, rejeu, webhooks en double, événements reçus dans le désordre, mise en file, double exécution du job, enregistrement d'un échec et commande `webhooks:failed`. Aucun appel réel à FedaPay n'est effectué.
 
 ## Pistes d'évolution
 
-- Traitement des webhooks en file d'attente (`ShouldQueue`)
 - Remboursements et paiements sortants (payouts)
 - Tâche planifiée qui relance la vérification des commandes restées `pending`
 

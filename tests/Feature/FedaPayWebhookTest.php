@@ -86,7 +86,7 @@ class FedaPayWebhookTest extends TestCase
         $event = $this->event('transaction.approved', '1005', 'approved', 'evt_dup');
 
         $this->sendWebhook($event)->assertOk();
-        $this->sendWebhook($event)->assertOk()->assertJsonPath('message', 'Événement déjà traité');
+        $this->sendWebhook($event)->assertOk()->assertJsonPath('message', 'Événement déjà reçu');
 
         $this->assertSame(1, WebhookEvent::where('event_id', 'evt_dup')->count());
         $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
