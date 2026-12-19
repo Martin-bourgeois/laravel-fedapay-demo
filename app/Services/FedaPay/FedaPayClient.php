@@ -3,6 +3,7 @@
 namespace App\Services\FedaPay;
 
 use App\Models\Order;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -20,8 +21,7 @@ class FedaPayClient
         private readonly string $secretKey,
         private readonly string $baseUrl,
         private readonly int $timeout = 15,
-    ) {
-    }
+    ) {}
 
     public static function fromConfig(): self
     {
@@ -103,7 +103,7 @@ class FedaPayClient
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout)
-            ->retry(2, 500, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false);
+            ->retry(2, 500, fn ($e) => $e instanceof ConnectionException, throw: false);
     }
 
     /** @param  array<string, mixed>  $payload */

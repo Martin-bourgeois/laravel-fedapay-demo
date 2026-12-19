@@ -13,8 +13,7 @@ class WebhookSignature
     public function __construct(
         private readonly string $secret,
         private readonly int $tolerance = 300,
-    ) {
-    }
+    ) {}
 
     public function isValid(string $payload, ?string $header, ?int $now = null): bool
     {
