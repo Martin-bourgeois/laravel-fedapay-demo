@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\PaymentGateway;
 use App\Models\Order;
-use App\Services\FedaPay\FedaPayClient;
 use App\Services\FedaPay\FedaPayException;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,7 +14,7 @@ use Illuminate\View\View;
  */
 class PaymentCallbackController extends Controller
 {
-    public function __invoke(Request $request, FedaPayClient $fedapay): View
+    public function __invoke(Request $request, PaymentGateway $fedapay): View
     {
         $transactionId = (string) $request->query('id', '');
         $order = $transactionId !== ''

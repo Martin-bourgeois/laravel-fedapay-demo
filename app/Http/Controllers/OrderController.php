@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\PaymentGateway;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Order;
-use App\Services\FedaPay\FedaPayClient;
 use App\Services\FedaPay\FedaPayException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +14,7 @@ class OrderController extends Controller
     /**
      * Crée la commande, la transaction FedaPay correspondante et renvoie le lien de paiement.
      */
-    public function store(StoreOrderRequest $request, FedaPayClient $fedapay): JsonResponse
+    public function store(StoreOrderRequest $request, PaymentGateway $fedapay): JsonResponse
     {
         $order = Order::create($request->validated());
 

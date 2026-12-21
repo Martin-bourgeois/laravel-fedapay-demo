@@ -2,6 +2,7 @@
 
 namespace App\Services\FedaPay;
 
+use App\Contracts\PaymentGateway;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -15,12 +16,13 @@ use Illuminate\Support\Facades\Http;
  *
  * Documentation : https://docs.fedapay.com
  */
-class FedaPayClient
+class FedaPayClient implements PaymentGateway
 {
     public function __construct(
         private readonly string $secretKey,
         private readonly string $baseUrl,
         private readonly int $timeout = 15,
+        private readonly string $phoneCountry = 'bj',
     ) {}
 
     public static function fromConfig(): self
@@ -36,32 +38,14 @@ class FedaPayClient
             (string) config('fedapay.secret_key'),
             $baseUrl,
             (int) config('fedapay.timeout', 15),
+            (string) config('fedapay.phone_country', 'bj'),
         );
     }
 
-    /**
-     * Crée une transaction pour la commande et renvoie ses données (id, status…).
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function createTransaction(Order $order, string $callbackUrl): array
     {
-        $payload = [
-            'description' => $order->description ?? "Commande {$order->reference}",
-            'amount' => $order->amount,
-            'currency' => ['iso' => $order->currency],
-            'callback_url' => $callbackUrl,
-            'merchant_reference' => $order->reference,
-            'customer' => array_filter([
-                'firstname' => $order->customer_firstname,
-                'lastname' => $order->customer_lastname,
-                'email' => $order->customer_email,
-                'phone_number' => $order->customer_phone ? [
-                    'number' => $order->customer_phone,
-                    'country' => 'bj',
-                ] : null,
-            ]),
-        ];
+        $payload = TransactionPayload::fromOrder($order, $callbackUrl, $this->phoneCountry);
 
         return $this->unwrap($this->send('post', '/transactions', $payload));
     }

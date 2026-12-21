@@ -19,6 +19,9 @@ return [
 
     'currency' => 'XOF',
 
+    /* Pays du numéro de téléphone du client, au format FedaPay (ex. bj, ci, sn) */
+    'phone_country' => env('FEDAPAY_PHONE_COUNTRY', 'bj'),
+
     'timeout' => 15,
 
     'base_urls' => [

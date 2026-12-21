@@ -63,6 +63,20 @@ class OrderPaymentTest extends TestCase
         });
     }
 
+    public function test_the_customer_phone_country_comes_from_configuration(): void
+    {
+        config(['fedapay.phone_country' => 'ci']);
+        Http::fake([
+            self::API.'/transactions' => Http::response(['v1/transaction' => ['id' => 777, 'status' => 'pending']]),
+            self::API.'/transactions/777/token' => Http::response(['token' => 'tok_ci', 'url' => 'https://process.fedapay.com/tok_ci']),
+        ]);
+
+        $this->postJson('/api/orders', $this->validPayload())->assertCreated();
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::API.'/transactions'
+            && $request['customer']['phone_number'] === ['number' => '0197000000', 'country' => 'ci']);
+    }
+
     public function test_it_validates_the_order(): void
     {
         Http::fake();

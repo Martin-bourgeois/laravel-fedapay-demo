@@ -121,9 +121,7 @@ app/
 
 FedaPay attend une réponse rapide. Le contrôleur ne fait donc que trois choses : vérifier la signature, enregistrer l'événement une seule fois, et placer un job dans la file. Le traitement se fait ensuite dans `ProcessFedaPayWebhook` :
 
-- **Idempotent** : un événement déjà traité est ignoré, même si le job est exécuté deux fois ; une ligne verrouillée empêche deux traitements simultanés.
-- **Nouvelles tentatives** : 5 essais, espacés de 10 s, 1 min, 5 min puis 15 min. Chaque erreur est gardée dans `last_error`.
-- **Échecs visibles** : `php artisan webhooks:failed` liste les événements qui n'ont jamais abouti, avec leur dernière erreur.
+Chaque événement est traité une seule fois, même si le job est exécuté deux fois : une ligne verrouillée empêche deux traitements simultanés. En cas d'erreur, le job réessaie 5 fois, espacé de 10 s, 1 min, 5 min puis 15 min, et chaque erreur est gardée dans `last_error`. Les échecs restent visibles : `php artisan webhooks:failed` liste les événements qui n'ont jamais abouti, avec leur dernière erreur.
 
 En production, utilisez une file réelle (`QUEUE_CONNECTION=database` ou Redis) et lancez un worker : `php artisan queue:work`. La valeur `sync` de `.env.example` traite les événements immédiatement, pratique pour la démo.
 
@@ -135,7 +133,7 @@ Le client FedaPay utilise directement le client HTTP de Laravel. Il ne dépend d
 php artisan test
 ```
 
-21 tests couvrent : création de la commande, validation, indisponibilité de FedaPay, relecture du statut au retour, signature valide ou invalide, rejeu, webhooks en double, événements reçus dans le désordre, mise en file, double exécution du job, enregistrement d'un échec et commande `webhooks:failed`. Aucun appel réel à FedaPay n'est effectué.
+22 tests couvrent : création de la commande (pays du téléphone configurable), validation, indisponibilité de FedaPay, relecture du statut au retour, signature valide ou invalide, rejeu, webhooks en double, événements reçus dans le désordre, mise en file, double exécution du job, enregistrement d'un échec et commande `webhooks:failed`. Aucun appel réel à FedaPay n'est effectué.
 
 ## Pistes d'évolution
 
